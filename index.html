@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Savings"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Savings Goals</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131c;
+  --surface2: #1c1c2a;
+  --border: rgba(255,255,255,0.07);
+  --text: #f0f0f8;
+  --muted: #7a7a9a;
+  --hint: #3a3a5a;
+  --gold: #f5c842;
+  --gold-dim: rgba(245,200,66,0.12);
+  --green: #3dd68c;
+  --green-dim: rgba(61,214,140,0.12);
+  --blue: #5b8ef5;
+  --blue-dim: rgba(91,142,245,0.12);
+  --red: #f55b5b;
+  --red-dim: rgba(245,91,91,0.10);
+  --radius: 18px;
+  --radius-sm: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+#root { height: 100vh; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; }
+
+/* SCREENS */
+.screen { display: none; flex-direction: column; height: 100%; animation: fadeIn 0.2s ease; }
+.screen.active { display: flex; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* STATUS BAR SPACER */
+.status-space { height: env(safe-area-inset-top, 16px); min-height: 16px; }
+
+/* HEADER */
+.app-header { padding: 12px 20px 0; display: flex; justify-content: space-between; align-items: center; }
+.app-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+.header-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.icon-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 17px; transition: background 0.15s; }
+.icon-btn:active { background: var(--hint); }
+
+/* SCROLL AREA */
+.scroll { flex: 1; overflow-y: auto; padding: 16px 20px 100px; -webkit-overflow-scrolling: touch; }
+.scroll::-webkit-scrollbar { display: none; }
+
+/* SUMMARY STRIP */
+.summary-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.sum-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 10px; text-align: center; }
+.sum-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+.sum-val { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.2; }
+
+/* SECTION LABEL */
+.sec-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
+
+/* GOAL CARD */
+.goal-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; cursor: pointer; transition: border-color 0.15s; position: relative; overflow: hidden; }
+.goal-card:active { border-color: var(--gold); }
+.goal-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.goal-emoji { font-size: 22px; margin-right: 10px; line-height: 1; }
+.goal-info { flex: 1; min-width: 0; }
+.goal-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.goal-target { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.goal-pct-badge { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 99px; background: var(--gold-dim); color: var(--gold); white-space: nowrap; flex-shrink: 0; margin-left: 8px; }
+.goal-pct-badge.done { background: var(--green-dim); color: var(--green); }
+.goal-amounts { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.goal-saved { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--text); }
+.goal-remaining { font-size: 12px; color: var(--muted); }
+.bar-track { height: 5px; background: var(--hint); border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+.bar-yellow { background: linear-gradient(90deg, #e6a800, #f5c842); }
+.bar-green { background: linear-gradient(90deg, #22a06b, #3dd68c); }
+
+/* EMPTY STATE */
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center; gap: 10px; }
+.empty-icon { font-size: 44px; margin-bottom: 4px; }
+.empty-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); }
+.empty-sub { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+/* FAB */
+.fab { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); right: calc(50% - 215px + 20px); width: 56px; height: 56px; border-radius: 50%; background: var(--gold); color: #0a0a0f; font-size: 26px; font-weight: 300; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 24px rgba(245,200,66,0.35); border: none; transition: transform 0.15s, box-shadow 0.15s; z-index: 100; }
+.fab:active { transform: scale(0.93); box-shadow: 0 2px 12px rgba(245,200,66,0.2); }
+@media (max-width: 430px) { .fab { right: 20px; } }
+
+/* DETAIL SCREEN */
+.detail-header { padding: 12px 20px 0; }
+.back-btn { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--gold); cursor: pointer; padding: 4px 0; width: fit-content; }
+.back-arrow { font-size: 18px; }
+.detail-hero { padding: 16px 20px 0; }
+.detail-emoji { font-size: 36px; margin-bottom: 8px; }
+.detail-name { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.detail-tag { font-size: 12px; color: var(--muted); }
+.detail-progress-card { margin: 16px 20px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+.dp-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.dp-saved { font-family: 'Syne', sans-serif; font-size: 30px; font-weight: 800; color: var(--text); }
+.dp-remaining { font-size: 13px; color: var(--muted); }
+.dp-bar-track { height: 8px; background: var(--hint); border-radius: 99px; overflow: hidden; margin: 12px 0 8px; }
+.dp-bar-fill { height: 100%; border-radius: 99px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+.dp-pct-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.dp-done-banner { margin-top: 10px; background: var(--green-dim); border: 1px solid rgba(61,214,140,0.2); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; color: var(--green); font-weight: 500; text-align: center; }
+
+/* DEPOSIT AREA */
+.deposit-area { margin: 14px 20px 0; }
+.deposit-row { display: flex; gap: 8px; }
+.deposit-input { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 15px; color: var(--text); font-family: 'DM Sans', sans-serif; }
+.deposit-input::placeholder { color: var(--hint); }
+.deposit-input:focus { outline: none; border-color: var(--gold); }
+.deposit-btn { background: var(--gold); color: #0a0a0f; border: none; border-radius: var(--radius-sm); padding: 12px 18px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.deposit-btn:active { opacity: 0.85; }
+
+/* HISTORY */
+.history-area { margin: 14px 20px 0; }
+.history-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
+.history-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; }
+.hi-left { flex: 1; min-width: 0; }
+.hi-note { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hi-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.hi-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.hi-amt { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--green); }
+.hi-del { font-size: 14px; color: var(--hint); cursor: pointer; padding: 2px 6px; border-radius: 6px; border: none; background: none; }
+.hi-del:active { color: var(--red); background: var(--red-dim); }
+.no-history { text-align: center; font-size: 13px; color: var(--muted); padding: 20px 0; }
+
+/* EDIT AREA */
+.edit-area { margin: 0 20px; }
+.edit-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.edit-field { margin-bottom: 14px; }
+.edit-field:last-child { margin-bottom: 0; }
+.edit-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 6px; }
+.edit-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 15px; color: var(--text); font-family: 'DM Sans', sans-serif; }
+.edit-input::placeholder { color: var(--hint); }
+.edit-input:focus { outline: none; border-color: var(--gold); }
+.edit-save-btn { width: 100%; background: var(--gold); color: #0a0a0f; border: none; border-radius: var(--radius-sm); padding: 14px; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+.edit-save-btn:active { opacity: 0.85; }
+.edit-del-btn { width: 100%; background: var(--red-dim); color: var(--red); border: 1px solid rgba(245,91,91,0.2); border-radius: var(--radius-sm); padding: 13px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; }
+.edit-del-btn:active { opacity: 0.8; }
+
+/* MODAL for add goal */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; align-items: flex-end; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal-sheet { background: var(--surface); border-radius: 24px 24px 0 0; width: 100%; max-width: 430px; padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px)); animation: slideUp 0.25s cubic-bezier(.4,0,.2,1); }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-title { font-family: 'Syne', sans-serif; font-size: 19px; font-weight: 800; color: var(--text); margin-bottom: 18px; }
+.modal-field { margin-bottom: 14px; }
+.modal-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 6px; }
+.modal-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 13px 14px; font-size: 15px; color: var(--text); font-family: 'DM Sans', sans-serif; }
+.modal-input::placeholder { color: var(--hint); }
+.modal-input:focus { outline: none; border-color: var(--gold); }
+.modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+.modal-cancel { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 13px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.modal-add { flex: 2; background: var(--gold); border: none; border-radius: var(--radius-sm); padding: 13px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: #0a0a0f; cursor: pointer; }
+.modal-add:active { opacity: 0.85; }
+
+/* TABS (detail) */
+.tabs { display: flex; margin: 14px 20px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; gap: 3px; }
+.tab { flex: 1; text-align: center; padding: 8px; font-size: 13px; font-family: 'Syne', sans-serif; font-weight: 600; color: var(--muted); border-radius: 8px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.tab.active { background: var(--surface2); color: var(--text); }
+</style>
+</head>
+<body>
+<div id="root">
+
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="screen-home">
+    <div class="status-space"></div>
+    <div class="app-header">
+      <div>
+        <div class="app-title">My Goals 💰</div>
+        <div class="header-sub" id="home-subtitle">Loading...</div>
+      </div>
+    </div>
+    <div class="scroll" id="home-scroll">
+      <div class="summary-strip" id="summary-strip"></div>
+      <div class="sec-label">Your goals</div>
+      <div id="goals-list"></div>
+    </div>
+    <button class="fab" id="fab-add" onclick="openAddModal()">+</button>
+  </div>
+
+  <!-- DETAIL SCREEN -->
+  <div class="screen" id="screen-detail">
+    <div class="status-space"></div>
+    <div class="detail-header">
+      <div class="back-btn" onclick="goHome()"><span class="back-arrow">‹</span> All goals</div>
+    </div>
+    <div class="scroll" id="detail-scroll">
+      <div class="detail-hero">
+        <div class="detail-emoji" id="d-emoji"></div>
+        <div class="detail-name" id="d-name"></div>
+        <div class="detail-tag" id="d-tag"></div>
+      </div>
+      <div class="detail-progress-card">
+        <div class="dp-row">
+          <div class="dp-saved" id="d-saved"></div>
+          <div class="dp-remaining" id="d-remaining"></div>
+        </div>
+        <div class="dp-bar-track"><div class="dp-bar-fill bar-yellow" id="d-bar"></div></div>
+        <div class="dp-pct-row"><span id="d-pct"></span><span id="d-target-lbl"></span></div>
+        <div class="dp-done-banner" id="d-done-banner" style="display:none">🎉 Goal reached! Time to treat yourself!</div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" id="tab-add" onclick="switchTab('add')">Add saving</div>
+        <div class="tab" id="tab-history" onclick="switchTab('history')">History</div>
+        <div class="tab" id="tab-edit" onclick="switchTab('edit')">Edit</div>
+      </div>
+      <div id="tab-content-add" class="deposit-area" style="padding-bottom:20px;">
+        <div class="deposit-row">
+          <input class="deposit-input" id="dep-amt" type="number" inputmode="decimal" placeholder="Amount (GH₵)" />
+          <input class="deposit-input" id="dep-note" type="text" placeholder="Note" style="max-width:110px;" />
+          <button class="deposit-btn" onclick="addDeposit()">Save</button>
+        </div>
+      </div>
+      <div id="tab-content-history" style="display:none;" class="history-area">
+        <div class="history-title">Savings history</div>
+        <div id="history-list"></div>
+      </div>
+      <div id="tab-content-edit" style="display:none;" class="edit-area">
+        <div class="edit-section">
+          <div class="edit-field">
+            <div class="edit-label">Goal name</div>
+            <input class="edit-input" id="edit-name" type="text" />
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Target amount (GH₵)</div>
+            <input class="edit-input" id="edit-target" type="number" inputmode="decimal" />
+          </div>
+          <div class="edit-field">
+            <div class="edit-label">Emoji icon</div>
+            <input class="edit-input" id="edit-emoji" type="text" maxlength="4" placeholder="e.g. 📱 💻 🏠 ✈️" />
+          </div>
+        </div>
+        <button class="edit-save-btn" onclick="saveEdit()">Save changes</button>
+        <button class="edit-del-btn" onclick="deleteGoal()">Delete this goal</button>
+        <div style="height:20px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD GOAL MODAL -->
+  <div class="modal-overlay" id="add-modal" onclick="closeModal(event)">
+    <div class="modal-sheet">
+      <div class="modal-title">New savings goal</div>
+      <div class="modal-field">
+        <div class="modal-label">Goal name</div>
+        <input class="modal-input" id="m-name" type="text" placeholder="e.g. iPhone 16e, Laptop, Trip..." />
+      </div>
+      <div class="modal-field">
+        <div class="modal-label">Target amount (GH₵)</div>
+        <input class="modal-input" id="m-target" type="number" inputmode="decimal" placeholder="e.g. 8700" />
+      </div>
+      <div class="modal-field">
+        <div class="modal-label">Emoji icon (optional)</div>
+        <input class="modal-input" id="m-emoji" type="text" maxlength="4" placeholder="📱 💻 🏠 ✈️ 👟 🎓" />
+      </div>
+      <div class="modal-btns">
+        <button class="modal-cancel" onclick="closeAddModal()">Cancel</button>
+        <button class="modal-add" onclick="addGoal()">Add goal</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const KEY = "savings_goals_pwa_v1";
+let goals = [];
+let activeGoalIdx = null;
+let activeTab = "add";
+
+function load() {
+  try { goals = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { goals = []; }
+  if (!goals.length) {
+    goals = [{ id: Date.now(), name: "iPhone 16e", target: 8700, emoji: "📱", deposits: [] }];
+    persist();
+  }
+}
+
+function persist() {
+  localStorage.setItem(KEY, JSON.stringify(goals));
+}
+
+function fmt(n) {
+  return "GH₵ " + Number(n).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function totalSaved(g) {
+  return g.deposits.reduce((s, d) => s + d.amount, 0);
+}
+
+function pct(g) {
+  return Math.min(Math.round((totalSaved(g) / g.target) * 1000) / 10, 100);
+}
+
+function renderHome() {
+  const allSaved = goals.reduce((s, g) => s + totalSaved(g), 0);
+  const allTarget = goals.reduce((s, g) => s + g.target, 0);
+  const done = goals.filter(g => totalSaved(g) >= g.target).length;
+  const overall = allTarget > 0 ? Math.round((allSaved / allTarget) * 100) : 0;
+
+  document.getElementById("home-subtitle").textContent = goals.length + " goal" + (goals.length !== 1 ? "s" : "") + " · " + overall + "% overall";
+
+  document.getElementById("summary-strip").innerHTML = `
+    <div class="sum-card"><div class="sum-label">Total saved</div><div class="sum-val">${fmt(allSaved)}</div></div>
+    <div class="sum-card"><div class="sum-label">Total targets</div><div class="sum-val">${fmt(allTarget)}</div></div>
+    <div class="sum-card"><div class="sum-label">Completed</div><div class="sum-val">${done} / ${goals.length}</div></div>
+  `;
+
+  const list = document.getElementById("goals-list");
+  if (!goals.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-title">No goals yet</div><div class="empty-sub">Tap the + button to create your first savings goal.</div></div>`;
+    return;
+  }
+  list.innerHTML = goals.map((g, i) => {
+    const saved = totalSaved(g);
+    const p = pct(g);
+    const rem = Math.max(g.target - saved, 0);
+    const done = saved >= g.target;
+    return `<div class="goal-card" onclick="openGoal(${i})">
+      <div class="goal-card-top">
+        <div style="display:flex;align-items:center;flex:1;min-width:0;">
+          <div class="goal-emoji">${g.emoji || "💰"}</div>
+          <div class="goal-info">
+            <div class="goal-name">${esc(g.name)}</div>
+            <div class="goal-target">Target: ${fmt(g.target)}</div>
+          </div>
+        </div>
+        <div class="goal-pct-badge ${done ? 'done' : ''}">${done ? "Done!" : p + "%"}</div>
+      </div>
+      <div class="goal-amounts">
+        <div class="goal-saved">${fmt(saved)}</div>
+        <div class="goal-remaining">${done ? "Completed" : fmt(rem) + " left"}</div>
+      </div>
+      <div class="bar-track"><div class="bar-fill ${done ? 'bar-green' : 'bar-yellow'}" style="width:${p}%"></div></div>
+    </div>`;
+  }).join("");
+}
+
+function openGoal(i) {
+  activeGoalIdx = i;
+  activeTab = "add";
+  renderDetail();
+  show("screen-detail");
+  document.getElementById("detail-scroll").scrollTop = 0;
+}
+
+function renderDetail() {
+  const g = goals[activeGoalIdx];
+  if (!g) return;
+  const saved = totalSaved(g);
+  const p = pct(g);
+  const rem = Math.max(g.target - saved, 0);
+  const done = saved >= g.target;
+
+  document.getElementById("d-emoji").textContent = g.emoji || "💰";
+  document.getElementById("d-name").textContent = g.name;
+  document.getElementById("d-tag").textContent = g.deposits.length + " deposit" + (g.deposits.length !== 1 ? "s" : "");
+  document.getElementById("d-saved").textContent = fmt(saved);
+  document.getElementById("d-remaining").textContent = done ? "Goal reached!" : fmt(rem) + " remaining";
+  document.getElementById("d-bar").style.width = p + "%";
+  document.getElementById("d-bar").className = "dp-bar-fill " + (done ? "bar-green" : "bar-yellow");
+  document.getElementById("d-pct").textContent = p + "% complete";
+  document.getElementById("d-target-lbl").textContent = fmt(g.target);
+  document.getElementById("d-done-banner").style.display = done ? "" : "none";
+
+  document.getElementById("edit-name").value = g.name;
+  document.getElementById("edit-target").value = g.target;
+  document.getElementById("edit-emoji").value = g.emoji || "";
+
+  renderHistory();
+  switchTab(activeTab, true);
+}
+
+function renderHistory() {
+  const g = goals[activeGoalIdx];
+  const list = document.getElementById("history-list");
+  if (!g.deposits.length) {
+    list.innerHTML = `<div class="no-history">No deposits yet. Add your first saving!</div>`;
+    return;
+  }
+  list.innerHTML = [...g.deposits].reverse().map((d, ri) => {
+    const realIdx = g.deposits.length - 1 - ri;
+    return `<div class="history-item">
+      <div class="hi-left"><div class="hi-note">${esc(d.note)}</div><div class="hi-date">${d.date}</div></div>
+      <div class="hi-right">
+        <div class="hi-amt">+${fmt(d.amount)}</div>
+        <button class="hi-del" onclick="removeDeposit(${realIdx})">✕</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function addDeposit() {
+  const amt = parseFloat(document.getElementById("dep-amt").value);
+  const note = document.getElementById("dep-note").value.trim() || "Saved";
+  if (!amt || amt <= 0) { document.getElementById("dep-amt").focus(); return; }
+  goals[activeGoalIdx].deposits.push({
+    amount: amt, note,
+    date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+  });
+  persist();
+  document.getElementById("dep-amt").value = "";
+  document.getElementById("dep-note").value = "";
+  renderDetail();
+}
+
+function removeDeposit(idx) {
+  if (!confirm("Remove this entry?")) return;
+  goals[activeGoalIdx].deposits.splice(idx, 1);
+  persist();
+  renderDetail();
+}
+
+function saveEdit() {
+  const name = document.getElementById("edit-name").value.trim();
+  const target = parseFloat(document.getElementById("edit-target").value);
+  const emoji = document.getElementById("edit-emoji").value.trim();
+  if (!name || !target || target <= 0) return;
+  goals[activeGoalIdx].name = name;
+  goals[activeGoalIdx].target = target;
+  goals[activeGoalIdx].emoji = emoji;
+  persist();
+  renderDetail();
+  switchTab("add");
+}
+
+function deleteGoal() {
+  if (!confirm("Delete \"" + goals[activeGoalIdx].name + "\" and all its savings?")) return;
+  goals.splice(activeGoalIdx, 1);
+  persist();
+  goHome();
+}
+
+function switchTab(tab, silent) {
+  activeTab = tab;
+  ["add", "history", "edit"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+    document.getElementById("tab-content-" + t).style.display = t === tab ? "" : "none";
+  });
+}
+
+function goHome() {
+  show("screen-home");
+  renderHome();
+}
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function openAddModal() {
+  document.getElementById("m-name").value = "";
+  document.getElementById("m-target").value = "";
+  document.getElementById("m-emoji").value = "";
+  document.getElementById("add-modal").classList.add("open");
+  setTimeout(() => document.getElementById("m-name").focus(), 300);
+}
+
+function closeAddModal() {
+  document.getElementById("add-modal").classList.remove("open");
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById("add-modal")) closeModal2();
+}
+
+function closeModal2() { closeAddModal(); }
+
+function addGoal() {
+  const name = document.getElementById("m-name").value.trim();
+  const target = parseFloat(document.getElementById("m-target").value);
+  const emoji = document.getElementById("m-emoji").value.trim();
+  if (!name || !target || target <= 0) return;
+  goals.push({ id: Date.now(), name, target, emoji: emoji || "💰", deposits: [] });
+  persist();
+  closeAddModal();
+  renderHome();
+}
+
+function esc(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+load();
+renderHome();
+</script>
+</body>
+</html>
